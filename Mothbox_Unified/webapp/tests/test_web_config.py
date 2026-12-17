@@ -81,6 +81,8 @@ def on_disk(name):
 
 # --- GET allowlist
 check("home page", req("GET", "/")[0], 200)
+h = req("GET", "/")[1]
+check("home page carries the logo, other pages do not", ('<img src="/logo.svg"' in h, "/logo.svg" in req("GET", "/status")[1]), (True, False))
 check("home title has no name before the box has one (never 'customName')", "customName" in req("GET", "/")[1], False)
 os.makedirs(state, exist_ok=True)
 with open(os.path.join(state, "name.txt"), "w") as f: f.write("name=GreenMothLuna\n")

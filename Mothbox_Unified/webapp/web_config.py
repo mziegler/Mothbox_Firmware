@@ -346,14 +346,19 @@ class Store:
 # ----------------------------------------------------------------------- pages
 
 STYLE = """
- body{font-family:system-ui,sans-serif;margin:0;padding:1.2rem;background:#f4f1ea;color:#222;max-width:34rem;margin:auto}
+ body{font-family:system-ui,sans-serif;margin:0;padding:1.2rem;background:#fafafa;color:#222;max-width:34rem;margin:auto}
+ html{background:#fafafa}
+ a{color:#7253ed;font-weight:600}
+ :focus-visible{outline:3px solid #7253ed;outline-offset:2px}
+ header.top{margin:0 0 1.2rem}header.top a{display:block}header.top img{display:block;width:15rem;max-width:100%;height:auto;margin:0 auto}
+ header.top+h1{text-align:center}
  h1{margin:.2rem 0 1rem}
  a.card,button.card{display:block;width:100%;box-sizing:border-box;padding:1.1rem;margin:.8rem 0;border:0;border-radius:.7rem;
-        background:#fff;color:#222;text-decoration:none;box-shadow:0 1px 3px #0003;font:inherit;font-size:1.15rem;text-align:left}
+        background:#fff;color:#222;text-decoration:none;box-shadow:0 1px 3px #0003;font:inherit;font-size:1.15rem;font-weight:400;text-align:left}
  a.card small{display:block;color:#666;font-size:.85rem;margin-top:.25rem}
  label{display:block;margin:.9rem 0 .25rem}
  input{width:100%;box-sizing:border-box;padding:.8rem;font-size:1.2rem;border:1px solid #999;border-radius:.5rem}
- button.go{margin-top:1rem;padding:.9rem 1.4rem;font-size:1.1rem;border:0;border-radius:.5rem;background:#2a6;color:#fff}
+ button.go{margin-top:1rem;padding:.9rem 1.4rem;font-size:1.1rem;border:0;border-radius:.5rem;background:#7253ed;color:#fff}
  .msg{padding:.7rem;border-radius:.5rem;margin:.8rem 0}.bad{background:#fdd}.good{background:#dfd}
  h2{font-size:1rem;color:#666;margin:1.4rem 0 .3rem;text-transform:uppercase;letter-spacing:.05em}
  table{width:100%;border-collapse:collapse;background:#fff;border-radius:.6rem;box-shadow:0 1px 3px #0003}
@@ -368,9 +373,16 @@ STYLE = """
 """
 
 
-def page(title, body, head=""):
+LOGO = os.path.join(PARENT, "graphics", "Mothbox Logo Wide.svg")   # the same logo file the e-ink display uses
+LOGO_HEADER = '<header class="top"><a href="/" aria-label="Mothbox home"><img src="/logo.svg" alt="Mothbox"></a></header>'
+
+
+def page(title, body, head="", hero=False):
+    """Every page. The Mothbox logo is on the home page only (hero=True)."""
+    body = (LOGO_HEADER if hero else "") + body
     return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<meta name="theme-color" content="#fafafa">'
             f'<title>{html.escape(title)}</title>{head}<style>{STYLE}</style></head><body>{body}</body></html>'
             ).encode("utf-8")
 
@@ -403,7 +415,7 @@ def home_page(name="", pin_on=False):
   <small>Read the box's log files on the phone, or download them</small></a>
 <a class="card" href="/pin">Web app PIN<small>{pin_line}</small></a>
 {signout}
-<p class="net">{net}</p>""")
+<p class="net">{net}</p>""", hero=True)
 
 
 def status_page(st):
@@ -829,6 +841,8 @@ def make_handler(store, auth, photos=None, logs=None, testphoto=None):
         def do_GET(self):
             path = unquote(self.path.split("?", 1)[0])
             query = self.path.split("?", 1)[1] if "?" in self.path else ""
+            if path == "/logo.svg":                    # public on purpose: the home page shows it
+                return self._send_file(LOGO, "image/svg+xml", cache=True)
             try:
                 pin_on = bool(auth.pin())
             except OSError as e:
